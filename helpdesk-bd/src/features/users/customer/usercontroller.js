@@ -1,5 +1,6 @@
 const bcrypt = require("bcrypt");
 const { User } = require("../../../models");
+const customerDashboardService = require("./customerDashboard.service");
 
 // ==============================
 // Get Profile
@@ -141,8 +142,32 @@ const changePassword = async (req, res) => {
   }
 };
 
+// ==============================
+// Get Customer Dashboard Summary
+// ==============================
+const getDashboardSummary = async (req, res) => {
+  try {
+    const data = await customerDashboardService.getCustomerDashboardSummary({
+      customerId: req.user.id,
+      customerEmail: req.user.email,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    console.error("Get Dashboard Summary Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch dashboard summary.",
+    });
+  }
+};
+
 module.exports = {
   getProfile,
   updateProfile,
   changePassword,
+  getDashboardSummary,
 };

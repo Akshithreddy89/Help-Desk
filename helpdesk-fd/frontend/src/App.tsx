@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { CustomThemeProvider } from './theme/ThemeContext';
@@ -48,6 +48,17 @@ const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode,
 };
 
 function App() {
+  useEffect(() => {
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === null || event.key === 'token' || event.key === 'user') {
+        queryClient.clear();
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <CustomThemeProvider>

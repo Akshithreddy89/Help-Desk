@@ -19,7 +19,7 @@ const getMyRecentTicketNames = async (req, res) => {
       where: { customer_id },
       order: [["created_at", "DESC"]],
       limit: 5,
-      attributes: ["id", "ticket_number", "subject", "status", "category", "priority", "created_at"],
+      attributes: ["id", "ticket_number", "subject", "status", "category", "priority", "assigned_agent_id", "created_at"],
     });
     return res.status(200).json({
       success: true,

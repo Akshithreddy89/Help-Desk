@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Box, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography, IconButton, Divider } from '@mui/material';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { 
   LogoutOutlined as LogoutOutlinedIcon,
   Menu as MenuIcon,
@@ -28,6 +29,7 @@ const SharedSidebar: React.FC<SharedSidebarProps> = ({ menuItems, headerBadge, c
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
 
   const handleLogoutClick = () => {
     setLogoutDialogOpen(true);
@@ -36,6 +38,7 @@ const SharedSidebar: React.FC<SharedSidebarProps> = ({ menuItems, headerBadge, c
   const handleConfirmLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    queryClient.clear();
     window.dispatchEvent(new Event('authChange'));
     sessionStorage.setItem('toastMessage', 'Logged out successfully');
     setLogoutDialogOpen(false);
