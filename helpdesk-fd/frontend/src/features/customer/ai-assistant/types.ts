@@ -17,6 +17,7 @@ export interface RecentTicket {
   status: string;
   category: string;
   priority: string;
+  assigned_agent_id?: string | null;
   created_at: string;
 }
 

@@ -44,8 +44,10 @@ export function useCreateTicket() {
   return useMutation({
     mutationFn: (payload: CreateTicketPayload) => customerTicketService.createTicket(payload),
     onSuccess: () => {
-      // Invalidate all ticket list queries across pages & filters
+      // Invalidate all ticket list queries and customer dashboard caches
       queryClient.invalidateQueries({ queryKey: queryKeys.tickets.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customer.dashboardSummary() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customer.recentTickets() });
     },
   });
 }
@@ -62,8 +64,10 @@ export function useAddTicketComment() {
     onSuccess: (_data, variables) => {
       // Invalidate the specific ticket details
       queryClient.invalidateQueries({ queryKey: queryKeys.tickets.detail(variables.ticket_id) });
-      // Invalidate ticket lists in case status or last updated changed
+      // Invalidate ticket lists and dashboard caches in case status or last updated changed
       queryClient.invalidateQueries({ queryKey: queryKeys.tickets.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customer.dashboardSummary() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customer.recentTickets() });
     },
   });
 }

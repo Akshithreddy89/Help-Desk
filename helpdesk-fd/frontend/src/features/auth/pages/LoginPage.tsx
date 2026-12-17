@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Typography, TextField, Button, Box, Link as MuiLink, Alert, InputAdornment, IconButton } from '@mui/material';
 import { Visibility, VisibilityOff } from '@mui/icons-material';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 import AuthLayout from '../components/AuthLayout';
@@ -14,6 +15,7 @@ const validationSchema = yup.object({
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -34,6 +36,7 @@ const LoginPage: React.FC = () => {
         const response = await axiosInstance.post('/auth/login', values);
         
         if (response.data.success) {
+          queryClient.clear();
           localStorage.setItem('token', response.data.token);
           localStorage.setItem('user', JSON.stringify(response.data.user));
           window.dispatchEvent(new Event('authChange'));

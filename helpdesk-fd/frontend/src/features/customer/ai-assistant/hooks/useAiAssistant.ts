@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../../../constants/queryKeys';
 import type { AssistantFlow, ChatMessage, TicketDraft } from '../types';
 import {
   chatFaq,
@@ -32,6 +34,7 @@ const createWelcome = (name: string): ChatMessage[] => [
 ];
 
 export function useAiAssistant() {
+  const queryClient = useQueryClient();
   const firstName = useMemo(getCustomerFirstName, []);
   const [flow, setFlow] = useState<AssistantFlow>('menu');
   const [messages, setMessages] = useState<ChatMessage[]>(() => createWelcome(firstName));
@@ -252,6 +255,9 @@ export function useAiAssistant() {
         content: `Ticket ${created.ticket_number} was created and saved.`,
         createdTicket: created,
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tickets.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customer.dashboardSummary() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customer.recentTickets() });
       setFlow('menu');
     } catch (err) {
       if (signal.aborted) return;
@@ -261,7 +267,7 @@ export function useAiAssistant() {
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
-  }, [push]);
+  }, [push, queryClient]);
 
   const sendComposerMessage = useCallback(async (text: string) => {
     if (flow === 'ticket_status') return lookupTicket(text);
