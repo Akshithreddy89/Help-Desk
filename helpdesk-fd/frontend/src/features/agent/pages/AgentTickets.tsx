@@ -17,7 +17,7 @@ import FilterSelect from '../../../components/FilterSelect';
 import { STATUS_FILTER_OPTIONS, PRIORITY_FILTER_OPTIONS } from '../../../utils/constants';
 import { arrayMove } from '@dnd-kit/sortable';
 import dayjs from 'dayjs';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../../context/ToastContext';
 import StatusChip from '../../../components/StatusChip';
 import PriorityChip from '../../../components/PriorityChip';
@@ -26,10 +26,11 @@ import { useAgentTickets, useUpdateTicketStatus } from '../hooks/useAgentTickets
 import type { AgentTicketItem } from '../services/agentTicket.service';
 
 const AgentTickets: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [priorityFilter, setPriorityFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || 'All');
+  const [priorityFilter, setPriorityFilter] = useState(() => searchParams.get('priority') || 'All');
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);

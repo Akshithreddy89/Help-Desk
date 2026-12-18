@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Box, Typography, TextField, InputAdornment, MenuItem,
-  Avatar, Button, Menu, IconButton,
-  Dialog, DialogTitle, DialogContent, DialogActions, DialogContentText,
-  FormControl, Autocomplete, Alert
+  Avatar, Menu, IconButton, Autocomplete, Alert
 } from '@mui/material';
 import {
   Search as SearchIcon,
@@ -12,25 +10,26 @@ import {
   Visibility as ViewIcon,
   Close as CloseIcon
 } from '@mui/icons-material';
-import { useToast } from '../../../context/ToastContext';
 import AdminLayout from '../components/AdminLayout';
+import AssignTicketDialog from '../components/AssignTicketDialog';
 import DataTable, { type Column } from '../../../components/DataTable';
 import FilterSelect from '../../../components/FilterSelect';
 import { STATUS_FILTER_OPTIONS, PRIORITY_FILTER_OPTIONS } from '../../../utils/constants';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getInitials, formatDate } from '../../../utils/ticketHelpers';
 import StatusChip from '../../../components/StatusChip';
 import PriorityChip from '../../../components/PriorityChip';
-import { useAdminTickets, useAssignTicket } from '../hooks/useAdminTickets';
+import { useAdminTickets } from '../hooks/useAdminTickets';
 import { useAdminAgentOptions } from '../hooks/useAdminAgents';
 import type { AdminTicketItem } from '../services/adminTicket.service';
 
 const AdminTickets: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [priorityFilter, setPriorityFilter] = useState('All');
-  const [agentFilter, setAgentFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || 'All');
+  const [priorityFilter, setPriorityFilter] = useState(() => searchParams.get('priority') || 'All');
+  const [agentFilter, setAgentFilter] = useState(() => searchParams.get('agentId') || 'All');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const navigate = useNavigate();
@@ -39,10 +38,6 @@ const AdminTickets: React.FC = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
-  const [selectedAgentToAssign, setSelectedAgentToAssign] = useState('');
-  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
-
-  const { showToast } = useToast();
 
   // Debounce search input by 400ms to avoid unnecessary network queries
   useEffect(() => {
@@ -71,9 +66,6 @@ const AdminTickets: React.FC = () => {
 
   // Cached agent options for dropdown selection
   const { data: agents = [] } = useAdminAgentOptions();
-
-  // Mutation hook for assigning tickets
-  const assignTicketMutation = useAssignTicket();
 
   const tickets = ticketsData?.tickets || [];
   const totalPages = ticketsData?.totalPages || 1;
@@ -110,35 +102,10 @@ const AdminTickets: React.FC = () => {
 
   const handleCloseAssignDialog = () => {
     setAssignDialogOpen(false);
-    setSelectedAgentToAssign('');
+    setSelectedTicketId(null);
   };
 
-  const handleOpenConfirmDialog = () => {
-    setConfirmDialogOpen(true);
-  };
-
-  const handleCloseConfirmDialog = () => {
-    setConfirmDialogOpen(false);
-  };
-
-  const handleConfirmAssign = async () => {
-    if (!selectedTicketId || !selectedAgentToAssign) return;
-    try {
-      await assignTicketMutation.mutateAsync({
-        ticketId: selectedTicketId,
-        agentId: selectedAgentToAssign,
-      });
-      showToast('Ticket assigned successfully!', 'success');
-    } catch (err: any) {
-      console.error('Failed to assign ticket', err);
-      showToast(err?.response?.data?.message || 'Failed to assign ticket', 'error');
-    } finally {
-      handleCloseConfirmDialog();
-      handleCloseAssignDialog();
-      setSelectedTicketId(null);
-      setSelectedAgentToAssign('');
-    }
-  };
+  const selectedTicket = tickets.find((t) => t.id === selectedTicketId) || null;
 
   const columns: Column<AdminTicketItem>[] = [
     {
@@ -334,75 +301,12 @@ const AdminTickets: React.FC = () => {
           </MenuItem>
         </Menu>
 
-        {/* Assign Dialog */}
-        <Dialog open={assignDialogOpen} onClose={handleCloseAssignDialog} maxWidth="sm" fullWidth>
-          <DialogTitle sx={{ fontWeight: 'bold' }}>Assign Ticket</DialogTitle>
-          <DialogContent dividers>
-            {(() => {
-              const selectedTicket = tickets.find(t => t.id === selectedTicketId);
-              if (!selectedTicket) return null;
-              return (
-                <Box>
-                  <Typography variant="body2" gutterBottom><strong>Ticket ID:</strong> {selectedTicket.ticket_number}</Typography>
-                  <Typography variant="body2" gutterBottom><strong>Subject:</strong> {selectedTicket.subject}</Typography>
-                  <Typography variant="body2" gutterBottom><strong>Priority:</strong> {selectedTicket.priority}</Typography>
-                  
-                  <FormControl fullWidth sx={{ mt: 3 }}>
-                    <Autocomplete
-                      options={agents.map(a => ({ id: a.id, name: `${a.first_name} ${a.last_name}` }))}
-                      getOptionLabel={(option) => option.name}
-                      value={agents.find(a => a.id === selectedAgentToAssign) ? { id: selectedAgentToAssign, name: `${agents.find(a => a.id === selectedAgentToAssign)?.first_name} ${agents.find(a => a.id === selectedAgentToAssign)?.last_name}` } : null}
-                      onChange={(_, newValue) => setSelectedAgentToAssign(newValue ? newValue.id : '')}
-                      renderInput={(params) => <TextField {...params} label="Assign To" />}
-                      disabled={agents.length === 0}
-                      slotProps={{
-                        popper: {
-                          placement: 'bottom-start',
-                          modifiers: [
-                            {
-                              name: 'flip',
-                              enabled: false,
-                            },
-                          ],
-                        },
-                      }}
-                    />
-                  </FormControl>
-                </Box>
-              );
-            })()}
-          </DialogContent>
-          <DialogActions sx={{ p: 2 }}>
-            <Button onClick={handleCloseAssignDialog} color="inherit">Cancel</Button>
-            <Button 
-              onClick={handleOpenConfirmDialog} 
-              variant="contained" 
-              disabled={!selectedAgentToAssign || assignTicketMutation.isPending}
-            >
-              Assign
-            </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* Confirm Dialog */}
-        <Dialog open={confirmDialogOpen} onClose={handleCloseConfirmDialog}>
-          <DialogContent sx={{ minWidth: 300, textAlign: 'center', py: 4 }}>
-            <DialogContentText sx={{ color: 'text.primary', fontWeight: 500 }}>
-              Are you sure you want to assign this ticket to this agent?
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions sx={{ justifyContent: 'center', pb: 3 }}>
-            <Button onClick={handleCloseConfirmDialog} color="inherit" sx={{ mr: 2 }}>Cancel</Button>
-            <Button 
-              onClick={handleConfirmAssign} 
-              variant="contained" 
-              color="primary"
-              disabled={assignTicketMutation.isPending}
-            >
-              {assignTicketMutation.isPending ? 'Assigning...' : 'OK'}
-            </Button>
-          </DialogActions>
-        </Dialog>
+        {/* Reusable Assign Ticket Dialog */}
+        <AssignTicketDialog
+          open={assignDialogOpen}
+          ticket={selectedTicket}
+          onClose={handleCloseAssignDialog}
+        />
 
       </Box>
 

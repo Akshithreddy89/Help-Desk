@@ -44,8 +44,9 @@ export function useCreateAgent() {
   return useMutation({
     mutationFn: (payload: CreateAgentPayload) => adminAgentService.createAgent(payload),
     onSuccess: () => {
-      // Invalidate all agent queries (lists & dropdown options)
+      // Invalidate all agent queries (lists, dropdown options) and dashboard KPIs
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.agents.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.dashboardPrefix() });
     },
   });
 }

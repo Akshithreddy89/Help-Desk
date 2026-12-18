@@ -1,10 +1,10 @@
 import React from 'react';
 import { Chip } from '@mui/material';
-import { 
-  DashboardOutlined as DashboardOutlinedIcon,
-  FormatListBulleted as FormatListBulletedIcon,
-  EventAvailableOutlined as EventAvailableOutlinedIcon,
-  CalendarMonthOutlined as CalendarMonthOutlinedIcon
+import {
+  CalendarMonthOutlined as CalendarMonthOutlinedIcon,
+  ConfirmationNumberOutlined as ConfirmationNumberOutlinedIcon,
+  GridViewRounded as GridViewRoundedIcon,
+  ScheduleOutlined as ScheduleOutlinedIcon,
 } from '@mui/icons-material';
 import SharedLayout from '../../../components/Layout/SharedLayout';
 
@@ -14,9 +14,9 @@ interface AgentLayoutProps {
 
 const AgentLayout: React.FC<AgentLayoutProps> = ({ children }) => {
   const menuItems = [
-    { title: 'Dashboard', icon: <DashboardOutlinedIcon />, path: '/agent/dashboard' },
-    { title: 'My Tickets', icon: <FormatListBulletedIcon />, path: '/agent/my-tickets' },
-    { title: 'Slots', icon: <EventAvailableOutlinedIcon />, path: '/agent/slots' },
+    { title: 'Dashboard', icon: <GridViewRoundedIcon />, path: '/agent/dashboard' },
+    { title: 'My Tickets', icon: <ConfirmationNumberOutlinedIcon />, path: '/agent/my-tickets' },
+    { title: 'Slots', icon: <ScheduleOutlinedIcon />, path: '/agent/slots' },
     { title: 'Calendar', icon: <CalendarMonthOutlinedIcon />, path: '/agent/calendar' },
   ];
 

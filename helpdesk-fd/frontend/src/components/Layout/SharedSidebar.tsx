@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Box, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography, IconButton, Divider } from '@mui/material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { 
+import {
+  HeadsetMicRounded as HeadsetMicRoundedIcon,
   LogoutOutlined as LogoutOutlinedIcon,
   Menu as MenuIcon,
-  HelpOutlined as HelpOutlineIcon
 } from '@mui/icons-material';
 import LogoutDialog from '../LogoutDialog';
 
@@ -24,7 +24,7 @@ export interface SharedSidebarProps {
   collapseIconType?: 'menu' | 'help';
 }
 
-const SharedSidebar: React.FC<SharedSidebarProps> = ({ menuItems, headerBadge, collapseIconType = 'menu' }) => {
+const SharedSidebar: React.FC<SharedSidebarProps> = ({ menuItems, headerBadge }) => {
   const [expanded, setExpanded] = useState(false);
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const navigate = useNavigate();
@@ -64,24 +64,22 @@ const SharedSidebar: React.FC<SharedSidebarProps> = ({ menuItems, headerBadge, c
       }}
     >
       <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: expanded ? 'space-between' : 'center', mb: 2, height: 64 }}>
-        {collapseIconType === 'help' && !expanded ? (
-           <IconButton onClick={() => setExpanded(!expanded)} sx={{ color: 'white', ml: -1 }}>
-             <HelpOutlineIcon />
-           </IconButton>
-        ) : null}
-
-        {expanded && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant="h6" sx={{ fontWeight: 'bold' }}>HelpDesk</Typography>
-            {headerBadge}
-          </Box>
-        )}
-        
-        {collapseIconType === 'menu' || expanded ? (
-          <IconButton onClick={() => setExpanded(!expanded)} sx={{ color: 'white' }}>
-            <MenuIcon />
+        {!expanded ? (
+          <IconButton onClick={() => setExpanded(true)} aria-label="Expand sidebar" sx={{ color: '#ffffff' }}>
+            <HeadsetMicRoundedIcon />
           </IconButton>
-        ) : null}
+        ) : (
+          <>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <HeadsetMicRoundedIcon sx={{ color: '#ffffff', fontSize: 22 }} />
+              <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#ffffff' }}>HelpDesk</Typography>
+              {headerBadge}
+            </Box>
+            <IconButton onClick={() => setExpanded(false)} aria-label="Collapse sidebar" sx={{ color: '#ffffff' }}>
+              <MenuIcon />
+            </IconButton>
+          </>
+        )}
       </Box>
 
       <List sx={{ flexGrow: 1, px: 1 }}>
@@ -107,7 +105,7 @@ const SharedSidebar: React.FC<SharedSidebarProps> = ({ menuItems, headerBadge, c
                     minWidth: 0,
                     mr: expanded ? 2 : 'auto',
                     justifyContent: 'center',
-                    color: active ? 'white' : 'rgba(255, 255, 255, 0.8)',
+                    color: '#ffffff',
                   }}
                 >
                   {item.icon}
@@ -150,7 +148,7 @@ const SharedSidebar: React.FC<SharedSidebarProps> = ({ menuItems, headerBadge, c
                 minWidth: 0,
                 mr: expanded ? 2 : 'auto',
                 justifyContent: 'center',
-                color: 'rgba(255, 255, 255, 0.8)',
+                color: '#ffffff',
               }}
             >
               <LogoutOutlinedIcon />
