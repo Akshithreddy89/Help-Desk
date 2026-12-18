@@ -1,9 +1,9 @@
 import React from 'react';
 import { Box } from '@mui/material';
-import { 
-  DashboardOutlined as DashboardOutlinedIcon,
-  FormatListBulleted as FormatListBulletedIcon,
-  PersonOutlined as PersonOutlineIcon
+import {
+  AccountCircleOutlined as AccountCircleOutlinedIcon,
+  ConfirmationNumberOutlined as ConfirmationNumberOutlinedIcon,
+  GridViewRounded as GridViewRoundedIcon,
 } from '@mui/icons-material';
 import SharedLayout from '../../../components/Layout/SharedLayout';
 
@@ -15,9 +15,9 @@ interface CustomerLayoutProps {
 
 const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, aside, asideCollapsed }) => {
   const menuItems = [
-    { title: 'Dashboard', icon: <DashboardOutlinedIcon />, path: '/customer/dashboard' },
-    { title: 'My Tickets', icon: <FormatListBulletedIcon />, path: '/customer/tickets' },
-    { title: 'Profile', icon: <PersonOutlineIcon />, path: '/customer/profile' },
+    { title: 'Dashboard', icon: <GridViewRoundedIcon />, path: '/customer/dashboard' },
+    { title: 'My Tickets', icon: <ConfirmationNumberOutlinedIcon />, path: '/customer/tickets' },
+    { title: 'Profile', icon: <AccountCircleOutlinedIcon />, path: '/customer/profile' },
   ];
 
   return (

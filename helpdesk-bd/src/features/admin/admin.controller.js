@@ -2,6 +2,12 @@ const User = require("../../models/user.model");
 const { Ticket, TicketComment } = require("../../models");
 const { Op } = require("sequelize");
 const { getPagination, getPagingData } = require("../../utils/pagination");
+const {
+  isValidUUID,
+  escapeLikePattern,
+  parseDashboardRange,
+} = require("../../utils/validation");
+const adminDashboardService = require("./adminDashboard.service");
 const { sendTestEmail } = require("../../services/email.service");
 const { v4: uuidv4 } = require("uuid");
 const PasswordResetToken = require("../../models/passwordResetToken.model");
@@ -145,17 +151,18 @@ const createAgent = async (req, res) => {
 const getAllAgents = async (req, res) => {
   try {
     const { search, page, size } = req.query;
-    const { limit, offset } = getPagination(page, size);
+    const { limit, offset } = getPagination(page, size, 500);
 
     const whereClause = {
       role: "AGENT",
     };
 
-    if (search) {
+    if (search && search.trim()) {
+      const escapedSearch = escapeLikePattern(search);
       whereClause[Op.or] = [
-        { first_name: { [Op.like]: `%${search}%` } },
-        { last_name: { [Op.like]: `%${search}%` } },
-        { email: { [Op.like]: `%${search}%` } },
+        { first_name: { [Op.iLike]: `%${escapedSearch}%` } },
+        { last_name: { [Op.iLike]: `%${escapedSearch}%` } },
+        { email: { [Op.iLike]: `%${escapedSearch}%` } },
       ];
     }
 
@@ -234,15 +241,22 @@ const getAllTickets = async (req, res) => {
       if (agentId === "Unassigned") {
         whereClause.assigned_agent_id = null;
       } else {
+        if (!isValidUUID(agentId)) {
+          return res.status(400).json({
+            success: false,
+            message: "Invalid agentId filter.",
+          });
+        }
         whereClause.assigned_agent_id = agentId;
       }
     }
 
     // Search by subject or ticket_number
-    if (search) {
+    if (search && search.trim()) {
+      const escapedSearch = escapeLikePattern(search);
       whereClause[Op.or] = [
-        { subject: { [Op.like]: `%${search}%` } },
-        { ticket_number: { [Op.like]: `%${search}%` } },
+        { subject: { [Op.iLike]: `%${escapedSearch}%` } },
+        { ticket_number: { [Op.iLike]: `%${escapedSearch}%` } },
       ];
     }
 
@@ -291,10 +305,17 @@ const assignTicket = async (req, res) => {
     const { id } = req.params;       // ticket id
     const { agent_id } = req.body;   // agent to assign
 
-    if (!agent_id) {
+    if (!isValidUUID(id)) {
       return res.status(400).json({
         success: false,
-        message: "agent_id is required.",
+        message: "Invalid ticket ID.",
+      });
+    }
+
+    if (!agent_id || !isValidUUID(agent_id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid agent_id is required.",
       });
     }
 
@@ -307,9 +328,13 @@ const assignTicket = async (req, res) => {
       });
     }
 
-    // Make sure the agent exists and is actually an AGENT
+    // Make sure the agent exists, is an AGENT, and is not blocked
     const agent = await User.findOne({
-      where: { id: agent_id, role: "AGENT" },
+      where: {
+        id: agent_id,
+        role: "AGENT",
+        account_status: { [Op.ne]: "BLOCKED" },
+      },
       attributes: ["id", "first_name", "last_name", "email"],
     });
 
@@ -354,6 +379,13 @@ const assignTicket = async (req, res) => {
 const getTicketById = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!isValidUUID(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid ticket ID.",
+      });
+    }
 
     const ticket = await Ticket.findOne({
       where: {
@@ -407,10 +439,72 @@ const getTicketById = async (req, res) => {
   }
 };
 
+// =========================
+// Get Admin Dashboard Data
+// =========================
+
+const getDashboardData = async (req, res) => {
+  try {
+    const parsedRange = parseDashboardRange(req.query.range);
+    if (!parsedRange) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid range parameter. Allowed values: 7d, 30d, 90d.",
+      });
+    }
+
+    const data = await adminDashboardService.getAdminDashboardData(parsedRange);
+
+    return res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    console.error("Error fetching admin dashboard data:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch admin dashboard data.",
+    });
+  }
+};
+
+// =========================
+// Get Lightweight Agent Options
+// =========================
+
+const getAgentOptions = async (req, res) => {
+  try {
+    const agents = await User.findAll({
+      where: {
+        role: "AGENT",
+        account_status: { [Op.ne]: "BLOCKED" },
+      },
+      attributes: ["id", "first_name", "last_name"],
+      order: [
+        ["first_name", "ASC"],
+        ["last_name", "ASC"],
+      ],
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: agents,
+    });
+  } catch (error) {
+    console.error("Error fetching agent options:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch agent options.",
+    });
+  }
+};
+
 module.exports = {
   createAgent,
   getAllAgents,
+  getAgentOptions,
   getAllTickets,
   assignTicket,
   getTicketById,
+  getDashboardData,
 };

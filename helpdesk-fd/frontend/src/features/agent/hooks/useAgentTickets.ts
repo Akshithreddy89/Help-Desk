@@ -51,7 +51,9 @@ export function useUpdateTicketStatus() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.agent.tickets.lists() });
       queryClient.invalidateQueries({ queryKey: queryKeys.agent.tickets.detail(variables.ticketId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.agent.dashboardPrefix() });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.tickets.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.dashboardPrefix() });
     },
   });
 }
@@ -70,6 +72,7 @@ export function useAddAgentTicketComment() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.agent.tickets.detail(variables.ticket_id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.agent.tickets.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.agent.dashboardPrefix() });
     },
   });
 }

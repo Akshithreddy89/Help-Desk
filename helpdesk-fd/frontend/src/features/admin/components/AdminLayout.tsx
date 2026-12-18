@@ -1,9 +1,9 @@
 import React from 'react';
 import { Chip } from '@mui/material';
-import { 
-  DashboardOutlined as DashboardOutlinedIcon,
-  FormatListBulleted as FormatListBulletedIcon,
-  PeopleOutlined as PeopleOutlineIcon
+import {
+  ConfirmationNumberOutlined as ConfirmationNumberOutlinedIcon,
+  GridViewRounded as GridViewRoundedIcon,
+  SupportAgentOutlined as SupportAgentOutlinedIcon,
 } from '@mui/icons-material';
 import SharedLayout from '../../../components/Layout/SharedLayout';
 
@@ -13,9 +13,9 @@ interface AdminLayoutProps {
 
 const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const menuItems = [
-    { title: 'Dashboard', icon: <DashboardOutlinedIcon />, path: '/admin/dashboard' },
-    { title: 'Tickets', icon: <FormatListBulletedIcon />, path: '/admin/tickets' },
-    { title: 'Agents', icon: <PeopleOutlineIcon />, path: '/admin/agents' },
+    { title: 'Dashboard', icon: <GridViewRoundedIcon />, path: '/admin/dashboard' },
+    { title: 'Tickets', icon: <ConfirmationNumberOutlinedIcon />, path: '/admin/tickets' },
+    { title: 'Agents', icon: <SupportAgentOutlinedIcon />, path: '/admin/agents' },
   ];
 
   const adminBadge = <Chip label="ADMIN" size="small" sx={{ bgcolor: 'white', color: 'black', fontWeight: 'bold', height: 20, fontSize: '0.65rem' }} />;

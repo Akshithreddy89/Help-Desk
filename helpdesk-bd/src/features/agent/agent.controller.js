@@ -1,6 +1,12 @@
 const { Ticket, User, TicketComment } = require("../../models");
 const { Op } = require("sequelize");
 const { getPagination, getPagingData } = require("../../utils/pagination");
+const {
+  isValidUUID,
+  escapeLikePattern,
+  parseDashboardRange,
+} = require("../../utils/validation");
+const agentDashboardService = require("./agentDashboard.service");
 
 // Get tickets assigned to the authenticated agent
 const getAgentTickets = async (req, res) => {
@@ -14,7 +20,7 @@ const getAgentTickets = async (req, res) => {
 
     const agent_id = req.user.id;
     const { search, status, priority, page, size } = req.query;
-    const { limit, offset } = getPagination(page, size);
+    const { limit, offset } = getPagination(page, size, 500);
 
     const whereClause = {
       assigned_agent_id: agent_id,
@@ -29,10 +35,11 @@ const getAgentTickets = async (req, res) => {
       whereClause.priority = priority;
     }
 
-    if (search) {
+    if (search && search.trim()) {
+      const escapedSearch = escapeLikePattern(search);
       whereClause[Op.or] = [
-        { ticket_number: { [Op.like]: `%${search}%` } },
-        { subject: { [Op.like]: `%${search}%` } },
+        { ticket_number: { [Op.iLike]: `%${escapedSearch}%` } },
+        { subject: { [Op.iLike]: `%${escapedSearch}%` } },
       ];
     }
 
@@ -45,24 +52,10 @@ const getAgentTickets = async (req, res) => {
         {
           model: User,
           as: "customer",
-          attributes: ["id", "first_name", "last_name", "email"],
-        },
-        {
-          model: TicketComment,
-          as: "comments",
-          include: [
-            {
-              model: User,
-              as: "sender",
-              attributes: ["id", "first_name", "last_name", "role"],
-            },
-          ],
+          attributes: ["id", "first_name", "last_name"],
         },
       ],
-      order: [
-        ["created_at", "DESC"],
-        [{ model: TicketComment, as: "comments" }, "created_at", "ASC"],
-      ],
+      order: [["created_at", "DESC"]],
     });
 
     const response = getPagingData(tickets, page, limit, "tickets");
@@ -91,6 +84,12 @@ const updateTicketStatus = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
     const agent_id = req.user.id;
+
+    if (!isValidUUID(id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid ticket ID." });
+    }
 
     if (
       !status ||
@@ -147,6 +146,12 @@ const getAgentTicketById = async (req, res) => {
     const { id } = req.params;
     const agent_id = req.user.id;
 
+    if (!isValidUUID(id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid ticket ID." });
+    }
+
     const ticket = await Ticket.findOne({
       where: {
         id,
@@ -193,8 +198,38 @@ const getAgentTicketById = async (req, res) => {
   }
 };
 
+const getDashboardData = async (req, res) => {
+  try {
+    const rawRange = req.query.range === undefined ? "7d" : req.query.range;
+    const parsedRange = parseDashboardRange(rawRange);
+    if (!parsedRange) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid range parameter. Allowed values: 7d, 30d, 90d.",
+      });
+    }
+
+    const data = await agentDashboardService.getAgentDashboardData({
+      agentId: req.user.id,
+      ...parsedRange,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    console.error("Error fetching agent dashboard data:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch agent dashboard data.",
+    });
+  }
+};
+
 module.exports = {
   getAgentTickets,
   getAgentTicketById,
   updateTicketStatus,
+  getDashboardData,
 };

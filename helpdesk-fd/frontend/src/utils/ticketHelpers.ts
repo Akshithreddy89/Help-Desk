@@ -65,6 +65,21 @@ export const formatShortDate = (dateString: string): string => {
   });
 };
 
+export const formatDateTimeShort = (dateString: string): string => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  const datePart = date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: '2-digit',
+  });
+  const timePart = date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `${datePart}, ${timePart}`;
+};
+
 export const stringToColor = (str: string = ''): string => {
   let hash = 0;
   for (let i = 0; i < str.length; i += 1) {

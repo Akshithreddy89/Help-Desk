@@ -44,6 +44,8 @@ export const queryKeys = {
   // Agent Feature Keys
   agent: {
     all: ['agent'] as const,
+    dashboardPrefix: () => [...queryKeys.agent.all, getAuthUserKey(), 'dashboard'] as const,
+    dashboard: (range: string) => [...queryKeys.agent.dashboardPrefix(), range] as const,
     tickets: {
       all: () => [...queryKeys.agent.all, getAuthUserKey(), 'tickets'] as const,
       lists: () => [...queryKeys.agent.tickets.all(), 'list'] as const,
@@ -70,6 +72,8 @@ export const queryKeys = {
   // Admin Feature Keys
   admin: {
     all: ['admin'] as const,
+    dashboardPrefix: () => [...queryKeys.admin.all, getAuthUserKey(), 'dashboard'] as const,
+    dashboard: (range: string) => [...queryKeys.admin.dashboardPrefix(), range] as const,
     agents: {
       all: () => [...queryKeys.admin.all, getAuthUserKey(), 'agents'] as const,
       lists: () => [...queryKeys.admin.agents.all(), 'list'] as const,

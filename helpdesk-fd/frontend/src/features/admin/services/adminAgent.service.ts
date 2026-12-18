@@ -26,6 +26,12 @@ export interface AdminAgentQueryParams {
   size?: number;
 }
 
+export interface AdminAgentOption {
+  id: string;
+  first_name: string;
+  last_name: string;
+}
+
 export interface CreateAgentPayload {
   first_name: string;
   last_name: string;
@@ -66,24 +72,17 @@ export const adminAgentService = {
   },
 
   /**
-   * Fetch all agents for selection dropdowns (e.g. ticket filters, assign dialog).
+   * Fetch lightweight agent options for selection dropdowns (e.g. ticket filters, assign dialog).
    */
-  async getAllAgents(): Promise<AdminAgentItem[]> {
-    const response = await axiosInstance.get('/admin/agents', {
-      params: { size: 1000 },
-    });
-
-    const data = response.data.data;
-    if (Array.isArray(data)) {
-      return data;
-    }
-    return data?.agents || [];
+  async getAllAgents(): Promise<AdminAgentOption[]> {
+    const response = await axiosInstance.get('/admin/agents/options');
+    return response.data.data || [];
   },
 
   /**
    * Create a new agent and trigger invitation email.
    */
-  async createAgent(payload: CreateAgentPayload): Promise<any> {
+  async createAgent(payload: CreateAgentPayload): Promise<{ success: boolean; message: string; data: AdminAgentItem }> {
     const response = await axiosInstance.post('/admin/agents', payload);
     return response.data;
   },
